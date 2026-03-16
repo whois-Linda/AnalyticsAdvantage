@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Direct Marketing Analytics Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d2e;
+      --surface2:  #222540;
+      --border:    #2e3250;
+      --accent1:   #6c63ff;
+      --accent2:   #00d4aa;
+      --accent3:   #ff6584;
+      --accent4:   #ffc857;
+      --text:      #e2e8f0;
+      --muted:     #8892a4;
+      --radius:    12px;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1d2e 0%, #0f1117 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-left h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #6c63ff, #00d4aa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header-left p { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .header-badge {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .header-badge span { color: var(--accent2); font-weight: 600; }
+
+    /* ── Layout ── */
+    main { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+    section { margin-bottom: 36px; }
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── KPI Cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent-color, var(--accent1));
+    }
+    .kpi-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+    .kpi-value { font-size: 2rem; font-weight: 700; margin: 8px 0 4px; color: var(--text); }
+    .kpi-sub   { font-size: 0.75rem; color: var(--muted); }
+    .kpi-icon  { position: absolute; top: 16px; right: 20px; font-size: 1.6rem; opacity: .25; }
+
+    /* ── Chart Grid ── */
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 20px;
+    }
+    .chart-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .chart-card h3 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .chart-card p.subtitle {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .chart-wrap { position: relative; width: 100%; }
+
+    /* ── Insights ── */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .insight-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      transition: border-color .2s;
+    }
+    .insight-card:hover { border-color: var(--accent1); }
+    .insight-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .insight-card h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
+    .insight-card p  { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+    .tag {
+      display: inline-block;
+      background: rgba(108,99,255,.15);
+      color: var(--accent1);
+      border: 1px solid rgba(108,99,255,.3);
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .tag.green  { background: rgba(0,212,170,.12); color: var(--accent2); border-color: rgba(0,212,170,.3); }
+    .tag.red    { background: rgba(255,101,132,.12); color: var(--accent3); border-color: rgba(255,101,132,.3); }
+    .tag.yellow { background: rgba(255,200,87,.12); color: var(--accent4); border-color: rgba(255,200,87,.3); }
+
+    /* ── Correlation Bar ── */
+    .corr-grid { display: flex; flex-direction: column; gap: 12px; }
+    .corr-row  { display: flex; align-items: center; gap: 12px; }
+    .corr-label { width: 130px; font-size: 0.78rem; color: var(--muted); flex-shrink: 0; text-align: right; }
+    .corr-bar-bg { flex: 1; height: 10px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+    .corr-bar-fill { height: 100%; border-radius: 99px; transition: width .8s ease; }
+    .corr-val { width: 44px; font-size: 0.78rem; font-weight: 600; color: var(--text); }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header>
+  <div class="header-left">
+    <h1>Direct Marketing Analytics</h1>
+    <p>Customer spending behavior &amp; segment performance · direct_marketing.csv</p>
+  </div>
+  <div class="header-badge">Dataset: <span>1,000 customers</span> &nbsp;·&nbsp; Week 1 Analysis</div>
+</header>
+
+<main>
+
+  <!-- ═══════════════ KPI CARDS ═══════════════ -->
+  <section>
+    <div class="section-title">Key Performance Indicators</div>
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent-color:#6c63ff">
+        <div class="kpi-icon">👥</div>
+        <div class="kpi-label">Total Customers</div>
+        <div class="kpi-value">1,000</div>
+        <div class="kpi-sub">Full dataset · no missing values</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#00d4aa">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-label">Avg Amount Spent</div>
+        <div class="kpi-value">$1,217</div>
+        <div class="kpi-sub">Median: $962 &nbsp;·&nbsp; StDev: $961</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#ffc857">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value">$1.22M</div>
+        <div class="kpi-sub">Across all customer accounts</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#ff6584">
+        <div class="kpi-icon">🏆</div>
+        <div class="kpi-label">Top Spender</div>
+        <div class="kpi-value">$6,217</div>
+        <div class="kpi-sub">Min spend: $38</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#6c63ff">
+        <div class="kpi-icon">📊</div>
+        <div class="kpi-label">Avg Salary</div>
+        <div class="kpi-value">$56,104</div>
+        <div class="kpi-sub">Range: $10,100 – $168,800</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#00d4aa">
+        <div class="kpi-icon">📬</div>
+        <div class="kpi-label">Salary↔Spend Corr.</div>
+        <div class="kpi-value">r = 0.70</div>
+        <div class="kpi-sub">Strong positive correlation</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ SPENDING BY SEGMENT ═══════════════ -->
+  <section>
+    <div class="section-title">Spending by Customer Segment</div>
+    <div class="chart-grid-2">
+
+      <!-- Age -->
+      <div class="chart-card">
+        <h3>Average Spend by Age Group</h3>
+        <p class="subtitle">Middle &amp; Older customers dramatically outspend Young</p>
+        <div class="chart-wrap"><canvas id="chartAge" height="220"></canvas></div>
+      </div>
+
+      <!-- Purchase History -->
+      <div class="chart-card">
+        <h3>Average Spend by Purchase History</h3>
+        <p class="subtitle">Prior high-value buyers spend 6× more than low-history buyers</p>
+        <div class="chart-wrap"><canvas id="chartHistory" height="220"></canvas></div>
+      </div>
+
+      <!-- Marital / Home / Location -->
+      <div class="chart-card">
+        <h3>Spend by Demographic Profile</h3>
+        <p class="subtitle">Married homeowners in distant locations spend the most</p>
+        <div class="chart-wrap"><canvas id="chartDemo" height="220"></canvas></div>
+      </div>
+
+      <!-- Catalogs -->
+      <div class="chart-card">
+        <h3>Catalog Volume vs. Average Spend</h3>
+        <p class="subtitle">More catalogs sent → higher spend — nearly 3× uplift from 6 to 24</p>
+        <div class="chart-wrap"><canvas id="chartCatalogs" height="220"></canvas></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════ DISTRIBUTION CHARTS ═══════════════ -->
+  <section>
+    <div class="section-title">Customer Composition &amp; Salary Segmentation</div>
+    <div class="chart-grid-3">
+
+      <!-- Demographic Donuts -->
+      <div class="chart-card">
+        <h3>Demographics Split</h3>
+        <p class="subtitle">Age, gender, home ownership &amp; marital status</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <p style="font-size:.7rem;color:var(--muted);text-align:center;margin-bottom:6px">Age</p>
+            <div class="chart-wrap"><canvas id="donutAge" height="160"></canvas></div>
+          </div>
+          <div>
+            <p style="font-size:.7rem;color:var(--muted);text-align:center;margin-bottom:6px">Gender</p>
+            <div class="chart-wrap"><canvas id="donutGender" height="160"></canvas></div>
+          </div>
+          <div>
+            <p style="font-size:.7rem;color:var(--muted);text-align:center;margin-bottom:6px">Home Ownership</p>
+            <div class="chart-wrap"><canvas id="donutHome" height="160"></canvas></div>
+          </div>
+          <div>
+            <p style="font-size:.7rem;color:var(--muted);text-align:center;margin-bottom:6px">Marital Status</p>
+            <div class="chart-wrap"><canvas id="donutMarital" height="160"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salary buckets -->
+      <div class="chart-card">
+        <h3>Avg Spend by Salary Band</h3>
+        <p class="subtitle">Higher earners convert at much higher rates</p>
+        <div class="chart-wrap"><canvas id="chartSalaryBand" height="300"></canvas></div>
+      </div>
+
+      <!-- Children -->
+      <div class="chart-card">
+        <h3>Avg Spend by Number of Children</h3>
+        <p class="subtitle">Childless customers spend 69% more than those with 3 children</p>
+        <div class="chart-wrap"><canvas id="chartChildren" height="300"></canvas></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════ CORRELATION BARS ═══════════════ -->
+  <section>
+    <div class="section-title">Driver Strength — Correlation with Amount Spent</div>
+    <div class="chart-card">
+      <h3>Feature Correlation with Spending (|r|)</h3>
+      <p class="subtitle" style="margin-bottom:24px">Salary and catalog volume are the two strongest predictors of customer spend</p>
+      <div class="corr-grid">
+        <div class="corr-row">
+          <div class="corr-label">Salary</div>
+          <div class="corr-bar-bg"><div class="corr-bar-fill" style="width:70%;background:var(--accent1)"></div></div>
+          <div class="corr-val">0.70</div>
+        </div>
+        <div class="corr-row">
+          <div class="corr-label">Catalogs</div>
+          <div class="corr-bar-bg"><div class="corr-bar-fill" style="width:47%;background:var(--accent2)"></div></div>
+          <div class="corr-val">0.47</div>
+        </div>
+        <div class="corr-row">
+          <div class="corr-label">Married</div>
+          <div class="corr-bar-bg"><div class="corr-bar-fill" style="width:38%;background:var(--accent4)"></div></div>
+          <div class="corr-val">~0.38</div>
+        </div>
+        <div class="corr-row">
+          <div class="corr-label">Owns Home</div>
+          <div class="corr-bar-bg"><div class="corr-bar-fill" style="width:34%;background:#a78bfa)"></div></div>
+          <div class="corr-val">~0.34</div>
+        </div>
+        <div class="corr-row">
+          <div class="corr-label">Age (num.)</div>
+          <div class="corr-bar-bg"><div class="corr-bar-fill" style="width:30%;background:var(--accent3)"></div></div>
+          <div class="corr-val">~0.30</div>
+        </div>
+        <div class="corr-row">
+          <div class="corr-label">Children</div>
+          <div class="corr-bar-bg"><div class="corr-bar-fill" style="width:15%;background:#60a5fa"></div></div>
+          <div class="corr-val">~0.15</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ACTIONABLE INSIGHTS ═══════════════ -->
+  <section>
+    <div class="section-title">Actionable Business Insights</div>
+    <div class="insights-grid">
+
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(108,99,255,.15);color:var(--accent1)">🎯</div>
+        <div>
+          <div class="tag">Priority Segment</div>
+          <h4>Target Married Homeowners Aged 35–65</h4>
+          <p>This combined profile yields an average spend of ~$1,672 for married customers and $1,543 for homeowners — the highest-value segment in the dataset. Concentrate acquisition budget here.</p>
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(0,212,170,.15);color:var(--accent2)">📬</div>
+        <div>
+          <div class="tag green">Catalog Strategy</div>
+          <h4>Scale Catalog Volume to 24 Sends</h4>
+          <p>Customers receiving 24 catalogs average $1,828 vs. just $617 for 6-catalog recipients — a 196% uplift. Increasing catalog frequency is the highest-ROI marketing lever available.</p>
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(255,200,87,.15);color:var(--accent4)">🔁</div>
+        <div>
+          <div class="tag yellow">Retention</div>
+          <h4>Prioritise Reactivation of "High History" Customers</h4>
+          <p>High-history buyers spend an average of $2,186 — more than 6× Low-history ($357) and 1.8× customers with no history. A dedicated win-back program for lapsed high-spenders would have outsized impact.</p>
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(255,101,132,.15);color:var(--accent3)">📍</div>
+        <div>
+          <div class="tag red">Geo Targeting</div>
+          <h4>Increase Budget for "Far" Location Customers</h4>
+          <p>Customers located far from a store average $1,596 vs. $1,062 for close customers — 50% higher. They may rely more on direct mail/catalog shopping, making them disproportionately responsive.</p>
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(108,99,255,.15);color:var(--accent1)">💼</div>
+        <div>
+          <div class="tag">Income Targeting</div>
+          <h4>Qualify Leads by Salary Band $60k+</h4>
+          <p>Customers earning $90k–$120k spend on average $2,114, and those above $120k average $3,161. Salary is the single strongest predictor of spend (r = 0.70). Use income proxies in lookalike audiences.</p>
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(0,212,170,.15);color:var(--accent2)">🌱</div>
+        <div>
+          <div class="tag green">Growth</div>
+          <h4>Convert Young Renters Through Entry-Level Offers</h4>
+          <p>Young customers (avg. $559) are the lowest-spend segment but the second-largest (29%). Targeted introductory offers and catalog upgrades can move them along the spend curve toward Middle-aged levels.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  AnalyticsAdvantage · Week 1 Dashboard &nbsp;·&nbsp; Data source: direct_marketing.csv (n = 1,000) &nbsp;·&nbsp; Built with Chart.js
+</footer>
+
+<!-- ═══════════════ CHARTS ═══════════════ -->
+<script>
+Chart.defaults.color = '#8892a4';
+Chart.defaults.borderColor = '#2e3250';
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+
+const PALETTE = ['#6c63ff','#00d4aa','#ffc857','#ff6584','#60a5fa','#a78bfa'];
+
+function barOpts(horizontal = false) {
+  return {
+    indexAxis: horizontal ? 'y' : 'x',
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2e3250' }, ticks: { color: '#8892a4' } },
+      y: { grid: { color: '#2e3250' }, ticks: { color: '#8892a4' } }
+    }
+  };
+}
+
+// ── Age Chart ──
+new Chart('chartAge', {
+  type: 'bar',
+  data: {
+    labels: ['Young','Middle','Old'],
+    datasets: [{
+      label: 'Avg Spend ($)',
+      data: [558.62, 1501.69, 1432.13],
+      backgroundColor: ['#ff658466','#6c63ff99','#00d4aa99'],
+      borderColor:      ['#ff6584',  '#6c63ff',  '#00d4aa'],
+      borderWidth: 2,
+      borderRadius: 6
+    }]
+  },
+  options: {
+    ...barOpts(),
+    scales: {
+      x: { grid: { color: '#2e3250' }, ticks: { color: '#8892a4' } },
+      y: {
+        grid: { color: '#2e3250' }, ticks: { color: '#8892a4', callback: v => '$'+v.toLocaleString() }
+      }
+    }
+  }
+});
+
+// ── History Chart ──
+new Chart('chartHistory', {
+  type: 'bar',
+  data: {
+    labels: ['High','None','Medium','Low'],
+    datasets: [{
+      label: 'Avg Spend ($)',
+      data: [2186.14, 1239.90, 950.40, 357.09],
+      backgroundColor: ['#00d4aa99','#6c63ff99','#ffc85799','#ff658466'],
+      borderColor:      ['#00d4aa',  '#6c63ff',  '#ffc857',  '#ff6584'],
+      borderWidth: 2,
+      borderRadius: 6
+    }]
+  },
+  options: {
+    ...barOpts(),
+    scales: {
+      x: { grid: { color: '#2e3250' }, ticks: { color: '#8892a4' } },
+      y: {
+        grid: { color: '#2e3250' }, ticks: { color: '#8892a4', callback: v => '$'+v.toLocaleString() }
+      }
+    }
+  }
+});
+
+// ── Demographics Grouped Bar ──
+new Chart('chartDemo', {
+  type: 'bar',
+  data: {
+    labels: ['Male','Female','Own Home','Rent','Married','Single','Location Far','Location Close'],
+    datasets: [{
+      label: 'Avg Spend ($)',
+      data: [1412.85, 1025.34, 1543.14, 868.83, 1672.07, 757.81, 1596.46, 1061.69],
+      backgroundColor: [
+        '#6c63ff99','#6c63ff44',
+        '#00d4aa99','#00d4aa44',
+        '#ffc85799','#ffc85744',
+        '#ff658499','#ff658444'
+      ],
+      borderColor: [
+        '#6c63ff','#6c63ff',
+        '#00d4aa','#00d4aa',
+        '#ffc857','#ffc857',
+        '#ff6584','#ff6584'
+      ],
+      borderWidth: 2,
+      borderRadius: 6
+    }]
+  },
+  options: {
+    ...barOpts(true),
+    scales: {
+      x: {
+        grid: { color: '#2e3250' },
+        ticks: { color: '#8892a4', callback: v => '$'+v.toLocaleString() }
+      },
+      y: { grid: { color: '#2e3250' }, ticks: { color: '#8892a4', font: { size: 11 } } }
+    }
+  }
+});
+
+// ── Catalogs Chart ──
+new Chart('chartCatalogs', {
+  type: 'line',
+  data: {
+    labels: ['6 Catalogs','12 Catalogs','18 Catalogs','24 Catalogs'],
+    datasets: [{
+      label: 'Avg Spend ($)',
+      data: [616.67, 1017.85, 1495.55, 1827.77],
+      borderColor: '#00d4aa',
+      backgroundColor: 'rgba(0,212,170,0.12)',
+      pointBackgroundColor: '#00d4aa',
+      pointRadius: 6,
+      pointHoverRadius: 8,
+      borderWidth: 3,
+      fill: true,
+      tension: 0.35
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2e3250' }, ticks: { color: '#8892a4' } },
+      y: {
+        grid: { color: '#2e3250' },
+        ticks: { color: '#8892a4', callback: v => '$'+v.toLocaleString() }
+      }
+    }
+  }
+});
+
+// ── Donut helpers ──
+function donut(id, labels, data, colors) {
+  new Chart(id, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor: colors, borderColor: '#1a1d2e', borderWidth: 2 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      cutout: '62%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { boxWidth: 10, padding: 8, font: { size: 10 } }
+        }
+      }
+    }
+  });
+}
+
+donut('donutAge',    ['Middle','Young','Old'],    [508,287,205], ['#6c63ff','#ff6584','#00d4aa']);
+donut('donutGender', ['Female','Male'],            [506,494],     ['#ffc857','#60a5fa']);
+donut('donutHome',   ['Own','Rent'],               [516,484],     ['#00d4aa','#a78bfa']);
+donut('donutMarital',['Single','Married'],         [498,502],     ['#ff6584','#6c63ff']);
+
+// ── Salary Band ──
+new Chart('chartSalaryBand', {
+  type: 'bar',
+  data: {
+    labels: ['<$30k','$30k–$60k','$60k–$90k','$90k–$120k','$120k+'],
+    datasets: [{
+      label: 'Avg Spend ($)',
+      data: [379.21, 988.04, 1632.60, 2114.07, 3160.86],
+      backgroundColor: ['#ff658444','#ffc85766','#6c63ff66','#00d4aa88','#00d4aacc'],
+      borderColor:      ['#ff6584',  '#ffc857',  '#6c63ff',  '#00d4aa',  '#00d4aa'],
+      borderWidth: 2,
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2e3250' }, ticks: { color: '#8892a4' } },
+      y: {
+        grid: { color: '#2e3250' },
+        ticks: { color: '#8892a4', callback: v => '$'+v.toLocaleString() }
+      }
+    }
+  }
+});
+
+// ── Children Chart ──
+new Chart('chartChildren', {
+  type: 'bar',
+  data: {
+    labels: ['0 Children','1 Child','2 Children','3 Children'],
+    datasets: [{
+      label: 'Avg Spend ($)',
+      data: [1406.64, 1219.54, 940.75, 831.49],
+      backgroundColor: ['#6c63ffcc','#6c63ff88','#6c63ff55','#6c63ff33'],
+      borderColor: ['#6c63ff','#6c63ff','#6c63ff','#6c63ff'],
+      borderWidth: 2,
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2e3250' }, ticks: { color: '#8892a4' } },
+      y: {
+        grid: { color: '#2e3250' },
+        ticks: { color: '#8892a4', callback: v => '$'+v.toLocaleString() }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
